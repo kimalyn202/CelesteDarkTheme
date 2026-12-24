@@ -3,7 +3,7 @@
 static class Logging
 {
     static string ModName => DarkThemeModule.Instance.Metadata.Name;
-    public static void Log(string message) => Logger.Info(ModName, message);
-    public static void Warn(string message) => Logger.Warn(ModName, message);
-    public static void Error(string message) => Logger.Error(ModName, message);
+    public static void Log(object message) => Logger.Info(ModName, message.ToString());
+    public static void Warn(object message) => Logger.Warn(ModName, message.ToString());
+    public static void Error(object message) => Logger.Error(ModName, message.ToString());
 }

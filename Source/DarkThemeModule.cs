@@ -1,22 +1,42 @@
-using Celeste.Mod;
-using Iced.Intel;
 using Microsoft.Xna.Framework;
 using Monocle;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 
 namespace Celeste.Mod.DarkTheme;
+
+public static class HookExt
+{
+    public static void InsertBeforeRet(this ILCursor cursor, Delegate method)
+    {
+        int savedIndex = cursor.Index;
+
+        while(cursor.TryGotoNext(MoveType.Before, instr => instr.MatchRet()))
+        {
+            cursor.MoveAfterLabels();
+            cursor.EmitDelegate(method);
+            cursor.Index++;
+        }
+
+        cursor.Index = savedIndex;
+    }
+}
 
 public class DarkThemeModule : EverestModule
 {
     public static DarkThemeModule Instance { get; private set; } = null!;
-    public DarkThemeModule() { Instance = this; }
+    public DarkThemeModule() 
+    { 
+        Instance = this;
+
+#if DEBUG
+        Logger.SetLogLevel(Metadata.Name, LogLevel.Verbose);
+#endif
+    }
 
     public override Type SettingsType => typeof(DarkThemeSettings);
     public static DarkThemeSettings Settings => (DarkThemeSettings)Instance._Settings;
@@ -25,6 +45,7 @@ public class DarkThemeModule : EverestModule
 
     static List<Hook> PageRedrawHooks;
     static int HookDepth = 0;
+    static bool CancelTextRecolor = false;
 
     #region Hooks 
     static void TrackRender(ILContext il)
@@ -32,12 +53,7 @@ public class DarkThemeModule : EverestModule
         ILCursor cursor = new(il);
         cursor.EmitDelegate(SetTargetUI);
 
-        while (cursor.TryGotoNext(MoveType.Before, instr => instr.MatchRet()))
-        {
-            cursor.MoveAfterLabels();
-            cursor.EmitDelegate(UnsetTargetUI);
-            cursor.Index++;
-        }
+        cursor.InsertBeforeRet(UnsetTargetUI);
 
         static void SetTargetUI() => HookDepth++;
         static void UnsetTargetUI() => HookDepth--;
@@ -55,6 +71,30 @@ public class DarkThemeModule : EverestModule
             cursor.EmitLdcI4(1);
             cursor.EmitDelegate<Func<Color, bool, Color>>(Fix);
         }
+
+        cursor.Index = 0;
+
+        while(cursor.TryGotoNext(MoveType.After, 
+            instr => instr.MatchLdstr("areaselect/card_golden") || instr.MatchLdstr("areaselect/cardtop_golden"),
+            instr => instr.MatchCall<OuiChapterPanel>("_ModAreaselectTexture")))
+        {
+            if (!cursor.TryGotoNext(MoveType.After, instr => instr.MatchCallvirt<Atlas>("get_Item")))
+                continue;
+
+            cursor.EmitDup();
+            cursor.EmitDelegate(Original);
+            cursor.EmitDelegate(OrCancel);
+        }
+
+        cursor.GotoNext(MoveType.Before, instr => instr.MatchCallvirt<AreaData>("get_Interlude_Safe"));
+        cursor.EmitDelegate(Cancel);
+
+        cursor.InsertBeforeRet(CancelCancel);
+
+        static bool Original(MTexture tex) => !SpriteSwapper.TexSwapped.Contains(tex);
+        static void Cancel() => CancelTextRecolor = true;
+        static void OrCancel(bool value) => CancelTextRecolor = CancelTextRecolor || value;
+        static void CancelCancel() => CancelTextRecolor = false;
     }
 
     static void DrawSV2C(On.Celeste.ActiveFont.orig_Draw_string_Vector2_Color orig,
@@ -71,7 +111,7 @@ public class DarkThemeModule : EverestModule
         FancyText.Char self, PixelFont font, float baseSize, Vector2 position, Vector2 scale, float alpha)
     {
         Color preserve = self.Color;
-        self.Color = Fix(self.Color);
+        self.Color = Fix(self.Color, true);
 
         orig(self, font, baseSize, position, scale, alpha);
 
@@ -83,10 +123,12 @@ public class DarkThemeModule : EverestModule
     static Color Fix(Color c, bool evenLowBrightness = false)
     {
         if (CurrentTheme == SpriteTheme.Light
+            || CancelTextRecolor
             || (!evenLowBrightness && CurrentTheme == SpriteTheme.LowBrightness)
             || HookDepth == 0)
-
+        {
             return c;
+        }
 
         int max = Math.Max(c.R, Math.Max(c.G, c.B));
         int min = Math.Min(c.R, Math.Min(c.G, c.B));

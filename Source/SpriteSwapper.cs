@@ -30,11 +30,11 @@ static class SpriteSwapper
     }
     public static int PairCount { get; private set; } = 0;
 
+    public static readonly HashSet<MTexture> TexSwapped = new();
     static readonly Dictionary<MTexture, MTexture> Pristine = new();
+
     static readonly MethodInfo MemberwiseCloneMethod = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
     static readonly List<Atlas> Atlases = [MTN.FileSelect, MTN.Journal, GFX.Gui];
-
     static IEnumerable<FieldInfo>? MTexFields = null;
 
     static void CopyState(MTexture src, MTexture dst)
@@ -47,12 +47,15 @@ static class SpriteSwapper
     public static void Reset()
     {
         Pristine.Clear();
+        TexSwapped.Clear();
         PairCount = 0;
     }
 
 
     public static void Apply(SpriteTheme theme)
     {
+        TexSwapped.Clear();
+
         int pairs = 0;
         int swapped = 0;
         string[] priority = PriorityFor(theme);
@@ -138,6 +141,8 @@ static class SpriteSwapper
                     {
                         source = variant;
                         swapped++;
+
+                        TexSwapped.Add(target);
                         break;
                     }
                 }

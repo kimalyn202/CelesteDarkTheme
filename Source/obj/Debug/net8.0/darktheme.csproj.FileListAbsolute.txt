@@ -10,3 +10,4 @@ C:\Program Files (x86)\Steam\steamapps\common\Celeste\Mods\darktheme\Source\obj\
 C:\Program Files (x86)\Steam\steamapps\common\Celeste\Mods\darktheme\Source\obj\Debug\net8.0\refint\darktheme.dll
 C:\Program Files (x86)\Steam\steamapps\common\Celeste\Mods\darktheme\Source\obj\Debug\net8.0\darktheme.pdb
 C:\Program Files (x86)\Steam\steamapps\common\Celeste\Mods\darktheme\Source\obj\Debug\net8.0\ref\darktheme.dll
+C:\Program Files (x86)\Steam\steamapps\common\Celeste\Mods\DarkTheme\Source\obj\Debug\net8.0\darktheme.sourcelink.json
