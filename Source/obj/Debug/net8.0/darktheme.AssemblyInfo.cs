@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("darktheme")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3afd89d5a0e0abf43fd43f17b55361c7658b9ec6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5ca7969191833b41d7d53c103cc24d6913876bfa")]
 [assembly: System.Reflection.AssemblyProductAttribute("darktheme")]
 [assembly: System.Reflection.AssemblyTitleAttribute("darktheme")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

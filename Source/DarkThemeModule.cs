@@ -43,7 +43,7 @@ public class DarkThemeModule : EverestModule
 
     static SpriteTheme CurrentTheme => Settings?.Theme ?? SpriteTheme.Light;
 
-    static List<Hook> PageRedrawHooks;
+    static List<Hook> PageRedrawHooks = new();
     static int HookDepth = 0;
     static bool CancelTextRecolor = false;
 
@@ -185,7 +185,7 @@ public class DarkThemeModule : EverestModule
                 if (t.IsAbstract || !typeof(OuiJournalPage).IsAssignableFrom(t))
                     continue;
 
-                MethodInfo m = t.GetMethod(nameof(OuiJournalPage.Redraw),
+                MethodInfo? m = t.GetMethod(nameof(OuiJournalPage.Redraw),
                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
                 if (m != null && m.DeclaringType != typeof(OuiJournalPage) && cached.Add(m))
